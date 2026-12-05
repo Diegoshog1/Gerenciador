@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spyfall 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jogo de festa, tenso e divertido, ficha de agente secreto
+   IDEA: um dossiê confidencial carimbado; cada agente recebe o seu no próprio celular
+   PICTURE: a carta de missão grande, que vira para revelar local ou ESPIÃO; o código da sala como um carimbo
+   COLOUR and TYPE: vermelho-sinal dominante, papel branco, tinta preta, verde-água de acento; Archivo Black + IBM Plex
+   LAYOUT: coluna única centrada, carta no topo, controles abaixo, telas trocadas por estado */
+:root{color-scheme:light dark;--bg:light-dark(#d7262e,#5a0d12);--paper:light-dark(#ffffff,#1b1214);--ink:light-dark(#141414,#f4eeee);--mute:light-dark(#5d5d5d,#b9a9ab);--line:light-dark(#e3dede,#3a2a2d);--acc:light-dark(#0f8b8d,#3cc6c8);--red:light-dark(#c8102e,#ff5a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(0,0,0,.06) 22px 44px);pointer-events:none}
+main{position:relative;max-width:560px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;margin-bottom:16px}
+h1{font:400 clamp(32px,8vw,46px)/1.05 "Archivo Black",sans-serif;margin:0;letter-spacing:-.5px}
+h1 small{display:block;font:500 13px/1.3 "IBM Plex Mono",monospace;opacity:.85;letter-spacing:0}
+.home-btn{color:#fff;border-color:rgba(255,255,255,.6);font-size:14px;min-height:40px;padding:6px 12px}
+.sheet{background:var(--paper);border-radius:18px;padding:20px;box-shadow:0 14px 0 rgba(0,0,0,.18),0 24px 50px rgba(0,0,0,.25);margin-bottom:16px}
+h2{font:400 22px/1.15 "Archivo Black",sans-serif;margin:0 0 12px}
+label.l{display:block;font-weight:600;margin:16px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1;font:16px "IBM Plex Sans",sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);min-height:44px}
+input.code{font:400 26px "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:2px;text-align:center}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:600 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.p{background:var(--ink);color:var(--paper)}
+button.big{width:100%;font-size:18px;padding:14px;margin-top:16px}
+button.ghost{border-color:var(--line)}
+button.danger{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.mode{display:block;width:100%;text-align:left;padding:18px;margin-top:12px;border-width:3px}
+.mode b{display:block;font:400 21px/1.2 "Archivo Black",sans-serif}
+.mode span{display:block;color:var(--mute);font-weight:400;font-size:15px;margin-top:2px}
+.mode.p span{color:inherit;opacity:.8}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+ul.pl{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+ul.pl li{display:flex;align-items:center;gap:4px;background:var(--line);border-radius:999px;padding:4px 4px 4px 14px;font-weight:600}
+ul.pl li button{min-height:32px;width:32px;padding:0;border:0;border-radius:50%;font-size:18px;line-height:1}
+ol.names{margin:8px 0 0;padding-left:28px;columns:2;column-gap:20px;font-weight:600}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.card{position:relative;aspect-ratio:3/4;max-height:62vh;margin:0 auto 4px;perspective:1200px;cursor:pointer;user-select:none}
+.inner{position:absolute;inset:0;transition:transform .5s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.card.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-shadow:0 14px 0 rgba(0,0,0,.18),0 24px 50px rgba(0,0,0,.3)}
+.front{background:var(--paper)}
+.front svg{width:60%;max-width:220px}
+.front b{font:400 clamp(26px,7vw,36px)/1.1 "Archivo Black",sans-serif;margin-top:14px}
+.back{transform:rotateY(180deg);background:var(--paper);border:6px solid var(--ink)}
+.back.spy{background:var(--ink);color:var(--paper);border-color:var(--red)}
+.tag{font:500 13px "IBM Plex Mono",monospace;color:var(--mute);margin-bottom:6px}
+.spy .tag{color:#ffb3bb}
+.loc{font:400 clamp(30px,9vw,46px)/1.05 "Archivo Black",sans-serif;text-wrap:balance}
+.role{margin-top:14px;font-size:19px;font-weight:600}
+.stamp{margin-top:18px;border:3px solid var(--red);color:var(--red);padding:4px 14px;font:400 15px "Archivo Black",sans-serif;transform:rotate(-6deg);border-radius:6px}
+.room{text-align:center}
+.bigcode{display:inline-block;white-space:nowrap;font:400 clamp(24px,8vw,46px)/1 "Archivo Black",sans-serif;letter-spacing:1px;border:4px solid var(--red);color:var(--red);padding:10px 18px;border-radius:10px;transform:rotate(-2deg);margin:6px 0 12px}
+#qr{display:grid;place-items:center;margin:8px auto;background:#fff;padding:12px;border-radius:12px;width:max-content;max-width:100%}
+#qr img,#qr canvas{display:block;width:200px;height:200px}
+.link{font:500 13px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--mute);margin:6px 0}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}
+.nums button{font:400 22px "Archivo Black",sans-serif;padding:10px 0}
+.info{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#fff;font-weight:600;margin:0 0 10px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:44px;padding:0;color:#fff;border-color:rgba(255,255,255,.6)}
+.stepper b{font:400 20px "Archivo Black",sans-serif;min-width:2ch;text-align:center}
+.timer{font:400 clamp(64px,22vw,110px)/1 "Archivo Black",sans-serif;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.timer.low{color:var(--red)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width 1s linear}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+.grid button{font-weight:600;font-size:15px;text-align:left;border:2px solid var(--line);padding:8px 10px;min-height:44px}
+.grid button.x{text-decoration:line-through;opacity:.35}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.outs{display:grid;gap:8px;margin-top:8px}
+.outs button{text-align:left}
+.reveal{font-size:18px;margin:4px 0 12px}
+.reveal strong{font-family:"Archivo Black",sans-serif;font-weight:400}
+.hidden{display:none!important}
+.phase{border:3px solid var(--ink);border-radius:14px;padding:14px 16px;margin-top:4px}
+.phase .k{font:500 13px "IBM Plex Mono",monospace;color:var(--mute)}
+.phase h3{font:400 21px/1.15 "Archivo Black",sans-serif;margin:2px 0 8px}
+.phase p{margin:6px 0}
+.phase .spyt{border-left:4px solid var(--red);padding-left:10px;font-size:15px}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--red)}
+.how h3{font:400 18px "Archivo Black",sans-serif;margin:18px 0 4px}
+.how ol,.how ul{padding-left:22px;margin:4px 0}.how li{margin:4px 0}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.err{color:var(--red);font-weight:600;min-height:1.4em;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Spyfall 2<small id="sub">descubra o espião</small></h1><button class="home-btn hidden" id="toHome">Início</button></header>
+
+<!-- HOME -->
+<section id="home">
+ <div class="sheet">
+  <h2>Como vocês vão jogar?</h2>
+  <button class="mode p" id="goHost"><b>Cada um no seu celular</b><span>Crie uma sala e mostre o QR code. Cada um vê a própria carta.</span></button>
+  <button class="mode" id="goJoin"><b>Entrar numa sala</b><span>Alguém já criou? Digite o código.</span></button>
+  <button class="mode" id="goPass"><b>Um celular só</b><span>Passando o celular de mão em mão.</span></button>
+  <button class="mode" id="goHow"><b>Como jogar</b><span>Regras, fases da rodada e pontos.</span></button>
+ </div>
+ <div class="sheet hidden" id="scorebox">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Placar</h2><button class="ghost" id="resetsc">Zerar</button></div>
+  <table><thead><tr><th>Jogador</th><th class="n">Pontos</th></tr></thead><tbody id="sc"></tbody></table>
+ </div>
+</section>
+
+<!-- COMO JOGAR -->
+<section id="how" class="hidden">
+ <div class="sheet how">
+  <h2>Como jogar</h2>
+  <p style="margin-top:0">Todos recebem o mesmo <b>local</b> e um <b>papel</b>. O espião (ou os dois espiões) não sabe onde está. Os agentes querem achar o espião; o espião quer descobrir o local sem se entregar.</p>
+  <h3>1. Receba sua carta</h3>
+  <p>Veja seu local e seu papel e esconda a carta. Se for espião, faça cara de paisagem.</p>
+  <h3>2. Rodada de dicas: o local</h3>
+  <p>Começando por quem o app sortear, em sentido horário, cada um diz <b>uma palavra ou frase curta</b> sobre o local. Não seja óbvio: o espião está ouvindo.</p>
+  <h3>3. Rodada de dicas: a função</h3>
+  <p>Na mesma ordem, cada um dá uma dica sobre o <b>seu papel</b>, sem dizer o nome dele.</p>
+  <h3>4. Perguntas</h3>
+  <ul>
+   <li>Quem foi sorteado pergunta algo para alguém. Quem responde faz a próxima pergunta, mas não pode devolver para quem acabou de perguntar.</li>
+   <li>A qualquer momento, alguém pode <b>acusar</b>. Se todos os outros concordarem, o acusado revela a carta.</li>
+   <li>O espião pode <b>parar o jogo</b> a qualquer momento e chutar o local.</li>
+  </ul>
+  <h3>5. Votação final</h3>
+  <p>Acabou o tempo? Contem até 3 e todos apontam para o suspeito. Depois, toquem em revelar.</p>
+  <h3>Dicas para o espião</h3>
+  <ul><li>Use dicas vagas que sirvam para vários lugares ("tem gente esperando", "é barulhento").</li><li>Invente um papel genérico, tipo "segurança" ou "cliente".</li><li>Preste atenção nas dicas dos outros e risque locais na lista.</li></ul>
+  <h3>Pontos</h3>
+  <ul>
+   <li>Espião acerta o local: <b>4</b> para cada espião.</li>
+   <li>Inocente acusado ou tempo acabou: <b>2</b> para cada espião.</li>
+   <li>Espião desmascarado ou chute errado: <b>1</b> para cada inocente, e <b>+1</b> para quem fez a acusação.</li>
+  </ul>
+  <p class="hint">Querem só as perguntas, como no Spyfall original? É só pular as duas rodadas de dicas.</p>
+  <button class="p big" id="howBack">Bora jogar</button>
+ </div>
+</section>
+
+<!-- SETUP (compartilhado: sala ou um celular) -->
+<section id="setup" class="hidden">
+ <div class="sheet">
+  <h2 id="setupTitle">Agentes</h2>
+  <form id="addf" class="row"><input type="text" id="pname" placeholder="Nome do jogador" maxlength="18" autocomplete="off"><button class="p" type="submit">Adicionar</button></form>
+  <ul class="pl" id="plist"></ul>
+  <p class="hint" id="pcount"></p>
+
+  <label class="l">Espiões</label>
+  <div class="seg" id="spyseg"><button type="button" data-v="1">1 espião</button><button type="button" data-v="2">2 espiões</button></div>
+  <p class="hint">Com 2 espiões, um não sabe quem é o outro. Liberado a partir de 5 jogadores, ideal com 7 ou mais.</p>
+
+  <label class="l">Tempo da rodada</label>
+  <div class="seg" id="timeseg"><button type="button" data-v="5">5 min</button><button type="button" data-v="7">7 min</button><button type="button" data-v="8">8 min</button><button type="button" data-v="10">10 min</button></div>
+
+  <label class="l">Locais</label>
+  <label class="chk"><input type="checkbox" id="setA" checked> Pacote clássico</label>
+  <label class="chk"><input type="checkbox" id="setB" checked> Pacote novo</label>
+
+  <button class="p big" id="start">Distribuir missões</button>
+ </div>
+</section>
+
+<!-- SALA CRIADA -->
+<section id="room" class="hidden">
+ <div class="sheet room">
+  <h2>Sala criada</h2>
+  <p class="hint" style="margin:0">Todos abrem o link (ou leem o QR) e digitam este código:</p>
+  <div class="bigcode" id="roomCode"></div>
+  <div id="qr"></div>
+  <p class="link" id="roomLink"></p>
+  <button class="ghost" id="copyLink">Copiar link</button>
+ </div>
+ <div class="sheet">
+  <h2>Quem é qual número</h2>
+  <p class="hint" style="margin-top:-6px">Cada pessoa escolhe o próprio número no celular dela.</p>
+  <ol class="names" id="roomNames"></ol>
+  <button class="p big" id="hostPlay">Também vou jogar: escolher meu número</button>
+ </div>
+</section>
+
+<!-- ENTRAR -->
+<section id="join" class="hidden">
+ <div class="sheet">
+  <h2>Entrar numa sala</h2>
+  <label class="l" for="codeIn">Código da sala</label>
+  <input type="text" class="code" id="codeIn" placeholder="ABCD-08231" maxlength="10" autocomplete="off" autocapitalize="characters">
+  <p class="err" id="codeErr"></p>
+  <div id="pickBox" class="hidden">
+   <label class="l">Qual é o seu número?</label>
+   <div class="nums" id="nums"></div>
+  </div>
+ </div>
+</section>
+
+<!-- CARTA NO PRÓPRIO CELULAR -->
+<section id="mine" class="hidden">
+ <div class="info"><span id="mineWho"></span>
+  <span class="stepper" aria-label="Rodada"><button id="rMinus" aria-label="Rodada anterior">−</button><span>Rodada <b id="rNum">1</b></span><button id="rPlus" aria-label="Próxima rodada">+</button></span></div>
+ <div class="card" id="mcard" role="button" tabindex="0" aria-label="Tocar para ver ou esconder sua missão">
+  <div class="inner">
+   <div class="face front" id="mfront"></div>
+   <div class="face back" id="mback"></div>
+  </div>
+ </div>
+ <p style="color:#fff;text-align:center;margin:8px 0 16px;font-weight:600">Toque na carta para ver e de novo para esconder.</p>
+ <div class="sheet">
+  <div class="timer" id="mtm">8:00</div>
+  <div class="bar"><i id="mbar" style="width:100%"></i></div>
+  <p class="reveal" style="margin-top:14px">Quem pergunta primeiro: <strong id="mfirst"></strong></p>
+  <div class="row"><button class="p" id="mStart" style="flex:1">Iniciar timer</button><button class="ghost" id="mReveal" style="flex:1">Revelar resultado</button></div>
+ </div>
+ <div class="sheet"><div id="mph"></div></div>
+ <div class="sheet hidden" id="mResult">
+  <h2>Revelação</h2>
+  <p class="reveal">Local: <strong id="mrLoc"></strong></p>
+  <p class="reveal" id="mrSpy"></p>
+  <div id="mScore" class="hidden"><label class="l">Como terminou? (placar neste celular)</label><div class="outs" id="mouts"></div><div id="macc"></div><p class="hint" id="mnote"></p></div>
+  <button class="p big" id="mNext">Próxima rodada</button>
+ </div>
+ <div class="sheet">
+  <h2>Locais possíveis</h2>
+  <p class="hint" style="margin-top:-6px">Toque para riscar os que você já descartou.</p>
+  <div class="grid" id="mgrid"></div>
+ </div>
+</section>
+
+<!-- UM CELULAR: REVEAL -->
+<section id="reveal" class="hidden">
+ <p style="color:#fff;text-align:center;margin:0 0 10px;font-weight:600" id="rv-step"></p>
+ <div class="card" id="card" role="button" tabindex="0" aria-label="Tocar para ver sua missão">
+  <div class="inner">
+   <div class="face front" id="pfront"></div>
+   <div class="face back" id="back"></div>
+  </div>
+ </div>
+ <button class="p big" id="next" style="background:#fff;color:#141414;border-color:#fff" disabled>Esconder e passar</button>
+ <button class="big" id="cancel" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:10px">Cancelar rodada</button>
+</section>
+
+<!-- UM CELULAR: PLAY -->
+<section id="play" class="hidden">
+ <div class="sheet">
+  <div class="timer" id="tm">8:00</div>
+  <div class="bar"><i id="tbar" style="width:100%"></i></div>
+  <p class="reveal" style="margin-top:14px">Quem pergunta primeiro: <strong id="first"></strong></p>
+  <div class="row"><button class="ghost" id="pause" style="flex:1">Pausar</button><button class="p" id="end" style="flex:1">Encerrar rodada</button></div>
+ </div>
+ <div class="sheet"><div id="ph"></div></div>
+ <div class="sheet">
+  <h2>Locais possíveis</h2>
+  <p class="hint" style="margin-top:-6px">Toque para riscar os que você já descartou.</p>
+  <div class="grid" id="locgrid"></div>
+ </div>
+</section>
+
+<!-- UM CELULAR: RESULT -->
+<section id="result" class="hidden">
+ <div class="sheet">
+  <h2>Revelação</h2>
+  <p class="reveal">Local: <strong id="r-loc"></strong></p>
+  <p class="reveal" id="r-spy"></p>
+  <label class="l">Como terminou?</label>
+  <div class="outs" id="outs"></div>
+  <div id="acc"></div><p class="hint" id="pts-note"></p>
+  <button class="p big" id="again">Nova rodada</button>
+ </div>
+</section>
+</main>
+
+<template id="hat"><svg viewBox="0 0 200 160" aria-hidden="true"><ellipse cx="100" cy="150" rx="80" ry="8" fill="currentColor" opacity=".12"/><path d="M30 92 Q100 70 170 92 L160 104 Q100 88 40 104Z" fill="var(--ink)"/><path d="M58 92 Q60 34 100 30 Q140 34 142 92Z" fill="var(--ink)"/><path d="M60 80 Q100 70 140 80 L141 90 Q100 80 59 90Z" fill="var(--red)"/><circle cx="78" cy="122" r="16" fill="none" stroke="var(--ink)" stroke-width="6"/><circle cx="122" cy="122" r="16" fill="none" stroke="var(--ink)" stroke-width="6"/><path d="M94 120 Q100 114 106 120" stroke="var(--ink)" stroke-width="5" fill="none"/><circle cx="74" cy="118" r="4" fill="var(--acc)"/></svg></template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const A=[
+"Avião|Primeira classe,Comissária de bordo,Piloto,Passageiro da classe econômica,Mecânico,Passageiro de conexão,Copiloto",
+"Banco|Gerente,Caixa,Segurança,Cliente,Assaltante,Consultor de investimentos,Carro-forte",
+"Praia|Salva-vidas,Surfista,Vendedor de milho,Turista,Fotógrafo,Criança fazendo castelo,Ladrão de chinelo",
+"Cassino|Crupiê,Jogador viciado,Segurança,Barman,Gerente,Trapaceiro,Apostador de sorte",
+"Circo|Palhaço,Mágico,Malabarista,Domador,Espectador,Trapezista,Engolidor de fogo",
+"Delegacia|Delegado,Detetive,Advogado,Suspeito,Jornalista,Escrivão,Testemunha",
+"Escola|Diretor,Professor,Aluno,Merendeira,Zelador,Inspetor,Pai de aluno",
+"Hospital|Enfermeira,Cirurgião,Paciente,Anestesista,Recepcionista,Residente,Visitante",
+"Hotel|Recepcionista,Camareira,Hóspede,Mensageiro,Gerente,Barman,Segurança",
+"Base militar|Soldado,Coronel,Médico,Sentinela,Recruta,Desertor,Engenheiro",
+"Estúdio de cinema|Diretor,Dublê,Ator,Câmera,Figurinista,Maquiador,Figurante",
+"Navio de cruzeiro|Capitão,Garçom,Passageiro rico,Músico,Cozinheiro,Animador,Marinheiro",
+"Trem de passageiros|Maquinista,Cobrador,Passageiro,Vendedor de lanche,Mochileiro,Turista,Bagageiro",
+"Navio pirata|Capitão,Cozinheiro,Marujo,Prisioneiro,Atirador,Grumete,Papagaio do capitão",
+"Estação espacial|Comandante,Engenheiro,Cientista,Médico,Turista espacial,Piloto,Alienígena disfarçado",
+"Submarino|Comandante,Sonarista,Cozinheiro,Marinheiro,Mecânico,Navegador,Torpedista",
+"Supermercado|Caixa,Repositor,Açougueiro,Cliente,Segurança,Gerente,Promotora de degustação",
+"Teatro|Ator,Diretor,Ponto,Bilheteiro,Espectador,Iluminador,Crítico",
+"Universidade|Reitor,Professor,Calouro,Pós-graduando,Bibliotecário,Faxineiro,Bolsista",
+"Spa|Massagista,Cliente,Esteticista,Recepcionista,Manicure,Dermatologista,Instrutor de yoga",
+"Restaurante|Chef,Garçom,Cliente,Crítico gastronômico,Lavador de pratos,Sommelier,Maître",
+"Embaixada|Embaixador,Diplomata,Segurança,Turista,Tradutor,Secretária,Refugiado",
+"Igreja|Padre,Fiel,Coroinha,Noiva,Turista,Organista,Mendigo",
+"Oficina mecânica|Mecânico,Cliente,Gerente,Borracheiro,Lavador,Eletricista,Motoqueiro"];
+const B=[
+"Show de rock|Vocalista,Baterista,Roadie,Fã na grade,Segurança,Técnico de som,Cambista",
+"Parque de diversões|Operador da montanha-russa,Criança,Vendedor de algodão-doce,Mascote,Casal,Segurança,Fotógrafo",
+"Zoológico|Tratador,Veterinário,Turista,Pesquisador,Criança,Guia,Vendedor de pipoca",
+"Museu|Curador,Guia,Segurança,Turista,Restaurador,Estudante,Ladrão de arte",
+"Estúdio de tatuagem|Tatuador,Cliente nervoso,Piercer,Recepcionista,Aprendiz,Acompanhante,Artista convidado",
+"Academia|Personal trainer,Fisiculturista,Recepcionista,Iniciante,Nutricionista,Professor de spinning,Aluno sumido",
+"Casamento|Noiva,Noivo,Padrinho,Fotógrafo,DJ,Sogra,Penetra",
+"Aeroporto|Piloto,Comissária,Agente de imigração,Passageiro atrasado,Carregador de malas,Segurança,Turista",
+"Fazenda|Fazendeiro,Veterinário,Peão,Tratorista,Turista,Ordenhador,Espantalho vivo",
+"Pista de corrida|Piloto,Mecânico de box,Engenheiro,Fiscal de pista,Repórter,Torcedor,Dono da equipe",
+"Biblioteca|Bibliotecária,Estudante,Leitor idoso,Escritor,Faxineiro,Pesquisador,Criança barulhenta",
+"Estação de esqui|Instrutor,Turista,Socorrista,Operador do teleférico,Atleta,Barman do chalé,Fotógrafo",
+"Shopping|Vendedor,Segurança,Cliente,Gerente de loja,Papai Noel,Faxineiro,Adolescente",
+"Estádio de futebol|Jogador,Técnico,Árbitro,Torcedor,Vendedor de cerveja,Repórter,Gandula",
+"Coworking|Programador,Designer,Recepcionista,Freelancer,Investidor,Barista,Estagiário",
+"Acampamento|Monitor,Escoteiro,Guarda florestal,Cozinheiro,Criança com saudade,Fotógrafo,Urso imaginário",
+"Barbearia|Barbeiro,Cliente,Aprendiz,Dono,Cliente de bigode,Manicure,Pai com filho",
+"Cemitério|Coveiro,Padre,Viúva,Turista,Florista,Vigia noturno,Caçador de fantasmas",
+"Feira de rua|Feirante de pastel,Cliente,Fiscal,Vendedor de frutas,Artesão,Músico de rua,Batedor de carteira",
+"Programa de TV|Apresentador,Câmera,Plateia,Convidado famoso,Produtor,Maquiador,Assistente de palco",
+"Cruzeiro no Rio Amazonas|Guia,Turista,Biólogo,Barqueiro,Cozinheiro,Fotógrafo,Pescador",
+"Festa junina|Noivo da quadrilha,Sanfoneiro,Barraqueiro,Padre,Criança,Dançarino,Caipira"];
+
+const APP_URL='https://diegoshog1.github.io/Gerenciador/spyfall/';
+const parse=s=>{const[l,r]=s.split('|');return{l,r:r.split(',')}};
+const LA=A.map(parse),LB=B.map(parse);
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('sf2_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sf2_'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={players:store.get('players',['Ana','Bruno','Carla','Diego']),spies:store.get('spies',1),mins:store.get('mins',8),score:store.get('score',{})};
+let G=null,tick=null,setupMode='pass',M=store.get('mine',null);
+const SECS=['how','home','setup','room','join','mine','reveal','play','result'];
+const show=id=>{for(const s of SECS)$(s).classList.toggle('hidden',s!==id);$('toHome').classList.toggle('hidden',id==='home');scrollTo(0,0)};
+const shuffle=(a,rnd=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,rnd=Math.random)=>a[Math.floor(rnd()*a.length)];
+const hatHTML=()=>$('hat').innerHTML;
+const buildPool=p=>[...(p&1?LA:[]),...(p&2?LB:[])].sort((a,b)=>a.l.localeCompare(b.l,'pt'));
+
+/* ---------- sorteio determinístico (mesmo em todos os celulares) ---------- */
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^=h>>>16)>>>0}}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MINS=[5,7,8,10],ABC='ABCDEFGHJKLMNPQRSTUVWXYZ';
+function makeCode(n,spies,packs,mins){let s='';for(let i=0;i<4;i++)s+=ABC[Math.floor(Math.random()*ABC.length)];return `${s}-${String(n).padStart(2,'0')}${spies}${packs}${MINS.indexOf(mins)+1}`}
+function readCode(c){c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const m=c.match(/^([A-Z]{4})(\d\d)([12])([123])([1-4])$/);if(!m)return null;const n=+m[2];if(n<3||n>12)return null;if(+m[3]===2&&n<5)return null;return{code:`${m[1]}-${m[2]}${m[3]}${m[4]}${m[5]}`,n,spies:+m[3],packs:+m[4],mins:MINS[+m[5]-1]}}
+function deal(cfg,round){
+ const rnd=mulberry(hashStr(cfg.code+'|'+round)());
+ const pool=buildPool(cfg.packs),loc=pick(pool,rnd);
+ const spies=shuffle([...Array(cfg.n).keys()],rnd).slice(0,cfg.spies);
+ let roles=[];const role=[];
+ for(let i=0;i<cfg.n;i++){if(spies.includes(i)){role.push(null);continue}if(!roles.length)roles=shuffle(loc.r,rnd);role.push(roles.pop())}
+ return{pool,loc,spies,role,first:Math.floor(rnd()*cfg.n)};
+}
+
+/* ---------- fases da rodada ---------- */
+const PH=[
+ {k:'Fase 1 de 4',t:'Dica do local',p:f=>`Começando por <b>${esc(f)}</b>, em sentido horário, cada um diz <b>uma palavra ou frase curta</b> sobre o local. Não seja óbvio: o espião está ouvindo!`,s:'Espião: dê uma dica vaga que sirva para vários lugares.'},
+ {k:'Fase 2 de 4',t:'Dica da função',p:f=>`Na mesma ordem, começando por <b>${esc(f)}</b>, cada um dá uma dica sobre o <b>seu papel</b>, sem dizer o nome dele.`,s:'Espião: invente um papel genérico, como cliente ou segurança.'},
+ {k:'Fase 3 de 4',t:'Perguntas',p:f=>`<b>${esc(f)}</b> pergunta algo para alguém. Quem responde faz a próxima pergunta (não vale devolver para quem acabou de perguntar). Qualquer um pode <b>acusar</b>: se todos os outros concordarem, o acusado revela a carta.`,s:'Espião: você pode parar o jogo a qualquer momento e chutar o local.'},
+ {k:'Fase 4 de 4',t:'Votação final',p:()=>`Tempo acabou ou todos prontos? Contem até 3 e <b>apontem para o suspeito</b>. Depois revelem o resultado.`,s:'Espião: se for pego, ainda pode chutar o local para tentar se salvar.'}];
+function phaseUI(el,first){let i=0;
+ const draw=()=>{const f=PH[i];el.innerHTML=`<div class="phase"><div class="k">${f.k}</div><h3>${f.t}</h3><p>${f.p(first)}</p><p class="spyt">${f.s}</p></div><div class="dots">${PH.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><div class="row" style="margin-top:10px"><button class="ghost" data-d="-1" style="flex:1" ${i?'':'disabled'}>◀ Voltar</button><button class="p" data-d="1" style="flex:2" ${i<PH.length-1?'':'disabled'}>Próxima fase ▶</button></div>${i<2?'<button class="ghost" data-d="skip" style="width:100%;margin-top:8px">Pular direto para as perguntas</button>':''}`};
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;i=b.dataset.d==='skip'?2:Math.min(PH.length-1,Math.max(0,i+(+b.dataset.d)));draw()};
+ draw()}
+
+/* ---------- placar ---------- */
+function renderScore(){
+ const rows=Object.entries(S.score).sort((a,b)=>b[1]-a[1]);
+ $('scorebox').classList.toggle('hidden',!rows.some(r=>r[1]));
+ $('sc').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td></tr>`).join('');
+ store.set('score',S.score);
+}
+$('resetsc').addEventListener('click',()=>{S.score={};renderScore()});
+const add=(p,n)=>S.score[p]=(S.score[p]||0)+n;
+const OUTS=[
+ {t:'Espião adivinhou o local',d:'Cada espião ganha 4 pontos.',w:'spy',v:4},
+ {t:'Inocente foi acusado / tempo acabou',d:'Cada espião ganha 2 pontos.',w:'spy',v:2},
+ {t:'Espião foi desmascarado',d:'Cada inocente ganha 1 ponto; quem fez a acusação ganha +1.',w:'inn',v:1,acc:1},
+ {t:'Espião errou o palpite',d:'Cada inocente ganha 1 ponto.',w:'inn',v:1},
+ {t:'Não pontuar esta rodada',d:'',w:'none',v:0}];
+function scoreUI(outsEl,accEl,noteEl,names,spyNames,onDone){
+ let done=false;
+ outsEl.innerHTML=OUTS.map((o,i)=>`<button type="button" class="ghost" data-i="${i}">${o.t}${o.d?`<br><span class="hint">${o.d}</span>`:''}</button>`).join('');
+ accEl.innerHTML='';noteEl.textContent='';
+ const inn=names.filter(p=>!spyNames.includes(p));
+ outsEl.onclick=e=>{const b=e.target.closest('button');if(!b||done)return;done=true;const o=OUTS[+b.dataset.i];
+  (o.w==='spy'?spyNames:o.w==='inn'?inn:[]).forEach(p=>add(p,o.v));
+  for(const x of outsEl.children)x.disabled=x!==b;b.classList.add('p');renderScore();onDone&&onDone();
+  if(o.acc){accEl.innerHTML='<p class="hint">Quem fez a acusação?</p><div class="row">'+inn.map(p=>`<button type="button" class="ghost" data-p="${esc(p)}">${esc(p)}</button>`).join('')+'</div>';
+   accEl.onclick=ev=>{const c=ev.target.closest('button');if(!c)return;add(c.dataset.p,1);renderScore();accEl.innerHTML='';noteEl.textContent=`Placar atualizado (+1 para ${c.dataset.p}).`}}
+  else noteEl.textContent='Placar atualizado.'};
+}
+
+/* ---------- configuração ---------- */
+function renderSetup(){
+ $('plist').innerHTML=S.players.map((p,i)=>`<li>${esc(p)}<button type="button" data-i="${i}" aria-label="Remover ${esc(p)}">×</button></li>`).join('');
+ const n=S.players.length;
+ $('pcount').textContent=n<3?`${n} jogador(es): mínimo de 3.`:`${n} jogadores.`;
+ if(S.spies===2&&n<5)S.spies=1;
+ for(const b of $('spyseg').children){b.setAttribute('aria-pressed',+b.dataset.v===S.spies);b.disabled=+b.dataset.v===2&&n<5}
+ for(const b of $('timeseg').children)b.setAttribute('aria-pressed',+b.dataset.v===S.mins);
+ $('start').disabled=n<3||!($('setA').checked||$('setB').checked);
+ store.set('players',S.players);store.set('spies',S.spies);store.set('mins',S.mins);
+}
+$('addf').addEventListener('submit',e=>{e.preventDefault();const v=$('pname').value.trim();if(v&&!S.players.includes(v)&&S.players.length<12){S.players.push(v);$('pname').value=''}renderSetup();$('pname').focus()});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.players.splice(+b.dataset.i,1);renderSetup()});
+$('spyseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.spies=+b.dataset.v;renderSetup()}});
+$('timeseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.mins=+b.dataset.v;renderSetup()}});
+$('setA').addEventListener('change',renderSetup);$('setB').addEventListener('change',renderSetup);
+const packs=()=>($('setA').checked?1:0)+($('setB').checked?2:0);
+function openSetup(mode){setupMode=mode;$('setupTitle').textContent=mode==='host'?'Quem vai jogar?':'Agentes';$('start').textContent=mode==='host'?'Criar sala':'Distribuir missões';renderSetup();show('setup')}
+$('goPass').addEventListener('click',()=>openSetup('pass'));
+$('goHow').addEventListener('click',()=>show('how'));
+$('howBack').addEventListener('click',()=>show('home'));
+$('goHost').addEventListener('click',()=>openSetup('host'));
+$('goJoin').addEventListener('click',()=>{$('codeIn').value=M?M.code:'';checkCode();show('join')});
+$('toHome').addEventListener('click',()=>{clearInterval(tick);clearInterval(mtick);sleep();renderScore();show('home')});
+$('start').addEventListener('click',()=>{unlockAudio();setupMode==='host'?createRoom():startPass()});
+
+/* ---------- sala (cada um no seu celular) ---------- */
+let hostCfg=store.get('host',null);
+function createRoom(){
+ const code=makeCode(S.players.length,S.spies,packs(),S.mins);
+ hostCfg={code,names:S.players.slice()};store.set('host',hostCfg);
+ showRoom();
+}
+function showRoom(){
+ const url=APP_URL+'#s-'+hostCfg.code;
+ $('roomCode').textContent=hostCfg.code;$('roomLink').textContent=url;
+ $('roomNames').innerHTML=hostCfg.names.map(n=>`<li>${esc(n)}</li>`).join('');
+ $('qr').innerHTML='';
+ try{new QRCode($('qr'),{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').innerHTML='<p class="hint" style="margin:0;color:#555">QR indisponível: use o link ou o código.</p>'}
+ show('room');
+}
+$('copyLink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('roomLink').textContent);$('copyLink').textContent='Link copiado!'}catch(e){$('copyLink').textContent='Selecione o link acima e copie'}setTimeout(()=>$('copyLink').textContent='Copiar link',2500)});
+$('hostPlay').addEventListener('click',()=>{$('codeIn').value=hostCfg.code;checkCode();show('join')});
+
+function checkCode(){
+ const cfg=readCode($('codeIn').value);
+ const raw=$('codeIn').value.trim();
+ $('codeErr').textContent=raw.length>=8&&!cfg?'Código inválido. Confira com quem criou a sala.':'';
+ $('pickBox').classList.toggle('hidden',!cfg);
+ if(!cfg)return;
+ const names=hostCfg&&hostCfg.code===cfg.code?hostCfg.names:null;
+ $('nums').innerHTML=[...Array(cfg.n).keys()].map(i=>`<button type="button" class="ghost" data-i="${i}">${i+1}${names?`<span class="hint" style="display:block;font:600 12px 'IBM Plex Sans';margin:0">${esc(names[i])}</span>`:''}</button>`).join('');
+}
+$('codeIn').addEventListener('input',checkCode);
+$('nums').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const cfg=readCode($('codeIn').value);
+ const keep=M&&M.code===cfg.code;
+ M={code:cfg.code,me:+b.dataset.i,round:keep?M.round:1};store.set('mine',M);unlockAudio();openMine()});
+
+let MC=null,MD=null,mtick=null,mLeft=0,mEnd=0,mRun=false,revArm=0;
+function nameOf(i){return hostCfg&&hostCfg.code===M.code?hostCfg.names[i]:null}
+const label=i=>{const n=nameOf(i);return n?`${n} (nº ${i+1})`:`Jogador nº ${i+1}`};
+function openMine(){
+ MC=readCode(M.code);MD=deal(MC,M.round);
+ $('mineWho').textContent=`Sala ${MC.code.slice(0,4)} · nº ${M.me+1}`;
+ $('rNum').textContent=M.round;
+ $('mcard').classList.remove('on');
+ $('mfront').innerHTML=hatHTML()+`<b>Jogador nº ${M.me+1}</b><p class="hint">Rodada ${M.round}. Toque para ver sua missão.</p>`;
+ const spy=MD.spies.includes(M.me),back=$('mback');
+ back.classList.toggle('spy',spy);
+ back.innerHTML=spy
+  ?`<div class="tag">nº ${M.me+1} · rodada ${M.round}</div><div class="loc">${MC.spies===2?'Você é um espião':'Você é o espião'}</div><div class="role">Descubra o local sem se entregar.</div>${MC.spies===2?'<p class="hint" style="color:#ffb3bb">Existe outro espião. Você não sabe quem é.</p>':''}<div class="stamp">CONFIDENCIAL</div>`
+  :`<div class="tag">nº ${M.me+1} · rodada ${M.round}</div><div class="loc">${esc(MD.loc.l)}</div><div class="role">Seu papel: ${esc(MD.role[M.me])}</div><div class="stamp">${MC.spies===2?'2 ESPIÕES NA MESA':'1 ESPIÃO NA MESA'}</div>`;
+ $('mfirst').textContent=label(MD.first);phaseUI($('mph'),label(MD.first));
+ $('mgrid').innerHTML=MD.pool.map(o=>`<button type="button">${esc(o.l)}</button>`).join('');
+ clearInterval(mtick);mRun=false;mLeft=MC.mins*60;drawM();$('mStart').textContent='Iniciar timer';
+ $('mResult').classList.add('hidden');revArm=0;$('mReveal').textContent='Revelar resultado';$('mReveal').classList.remove('danger');
+ show('mine');
+}
+function drawM(){const l=Math.max(mLeft,0),m=Math.floor(l/60),s=l%60;$('mtm').textContent=`${m}:${String(s).padStart(2,'0')}`;$('mtm').classList.toggle('low',l<=60);$('mbar').style.width=(l/(MC.mins*60)*100)+'%'}
+$('mStart').addEventListener('click',()=>{unlockAudio();
+ if(mRun){mRun=false;clearInterval(mtick);$('mStart').textContent='Continuar';sleep();return}
+ if(mLeft<=0)mLeft=MC.mins*60;
+ mRun=true;mEnd=Date.now()+mLeft*1000;wake();$('mStart').textContent='Pausar';
+ clearInterval(mtick);mtick=setInterval(()=>{mLeft=Math.round((mEnd-Date.now())/1000);drawM();if(mLeft<=0){clearInterval(mtick);mRun=false;$('mStart').textContent='Reiniciar timer';buzz();sleep()}},1000)});
+const mflip=()=>$('mcard').classList.toggle('on');
+$('mcard').addEventListener('click',mflip);
+$('mcard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mflip()}});
+$('mgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.classList.toggle('x')});
+$('mReveal').addEventListener('click',()=>{
+ if(!revArm){revArm=1;$('mReveal').textContent='Toque de novo para revelar';$('mReveal').classList.add('danger');setTimeout(()=>{if(revArm===1){revArm=0;$('mReveal').textContent='Revelar resultado';$('mReveal').classList.remove('danger')}},3000);return}
+ revArm=2;$('mReveal').classList.remove('danger');$('mReveal').textContent='Resultado revelado';
+ clearInterval(mtick);mRun=false;sleep();$('mcard').classList.remove('on');
+ $('mrLoc').textContent=MD.loc.l;
+ $('mrSpy').innerHTML=(MD.spies.length>1?'Espiões: ':'Espião: ')+MD.spies.map(i=>`<strong>${esc(label(i))}</strong>`).join(' e ');
+ const names=hostCfg&&hostCfg.code===M.code?hostCfg.names:null;
+ $('mScore').classList.toggle('hidden',!names);
+ if(names)scoreUI($('mouts'),$('macc'),$('mnote'),names,MD.spies.map(i=>names[i]));
+ $('mResult').classList.remove('hidden');$('mResult').scrollIntoView({behavior:'smooth'});
+});
+const setRound=r=>{M.round=Math.max(1,r);store.set('mine',M);openMine()};
+$('mNext').addEventListener('click',()=>setRound(M.round+1));
+$('rPlus').addEventListener('click',()=>setRound(M.round+1));
+$('rMinus').addEventListener('click',()=>setRound(M.round-1));
+
+/* ---------- um celular só ---------- */
+function startPass(){
+ const pool=buildPool(packs()),loc=pick(pool),order=shuffle(S.players),spies=shuffle(S.players).slice(0,S.spies);
+ let roles=[];
+ const cards=order.map(p=>{if(spies.includes(p))return{p,spy:true};if(!roles.length)roles=shuffle(loc.r);return{p,spy:false,role:roles.pop()}});
+ G={loc,pool,cards,spies,i:0,left:S.mins*60,total:S.mins*60,paused:false};
+ showCard();show('reveal');
+}
+function showCard(){
+ const c=G.cards[G.i];
+ const wasOn=$('card').classList.contains('on');
+ $('card').classList.remove('on');$('next').disabled=true;G.lock=true;
+ $('back').innerHTML='';$('back').classList.remove('spy');
+ $('rv-step').textContent=`Jogador ${G.i+1} de ${G.cards.length}`;
+ $('pfront').innerHTML=hatHTML()+`<b>${esc(c.p)}</b><p class="hint">Toque para ver sua missão.<br>Não deixe ninguém espiar.</p>`;
+ setTimeout(()=>{
+  const b=$('back');b.classList.toggle('spy',c.spy);
+  b.innerHTML=c.spy
+   ?`<div class="tag">${esc(c.p)} · missão secreta</div><div class="loc">${S.spies===2?'Você é um espião':'Você é o espião'}</div><div class="role">Descubra o local sem se entregar.</div>${S.spies===2?'<p class="hint" style="color:#ffb3bb">Existe outro espião. Você não sabe quem é.</p>':''}<div class="stamp">CONFIDENCIAL</div>`
+   :`<div class="tag">${esc(c.p)} · local</div><div class="loc">${esc(G.loc.l)}</div><div class="role">Seu papel: ${esc(c.role)}</div><div class="stamp">${S.spies===2?'2 ESPIÕES NA MESA':'1 ESPIÃO NA MESA'}</div>`;
+  G.lock=false;
+ },wasOn?560:0);
+ $('next').textContent=G.i===G.cards.length-1?'Esconder e começar':'Esconder e passar';
+}
+const flip=()=>{if(G.lock)return;$('card').classList.toggle('on');$('next').disabled=false};
+$('card').addEventListener('click',flip);
+$('card').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});
+let cArm=0;$('cancel').addEventListener('click',()=>{const b=$('cancel');if(!cArm){cArm=1;b.textContent='Toque de novo para cancelar';setTimeout(()=>{cArm=0;b.textContent='Cancelar rodada'},3000);return}cArm=0;b.textContent='Cancelar rodada';openSetup('pass')});
+$('next').addEventListener('click',()=>{if(G.i<G.cards.length-1){G.i++;showCard()}else startPlay()});
+function startPlay(){
+ const fp=pick(S.players);$('first').textContent=fp;phaseUI($('ph'),fp);
+ $('locgrid').innerHTML=G.pool.map(o=>`<button type="button">${esc(o.l)}</button>`).join('');
+ $('pause').textContent='Pausar';G.paused=false;
+ drawTime();show('play');
+ G.endAt=Date.now()+G.left*1000;wake();
+ clearInterval(tick);tick=setInterval(()=>{if(G.paused)return;G.left=Math.round((G.endAt-Date.now())/1000);drawTime();if(G.left<=0){clearInterval(tick);buzz();endRound()}},1000);
+}
+function drawTime(){const l=Math.max(G.left,0),m=Math.floor(l/60),s=l%60;$('tm').textContent=`${m}:${String(s).padStart(2,'0')}`;$('tm').classList.toggle('low',G.left<=60);$('tbar').style.width=(G.left/G.total*100)+'%'}
+let AC=null,WL=null;
+function unlockAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+async function wake(){try{WL=await navigator.wakeLock.request('screen')}catch(e){}}
+function sleep(){try{WL&&WL.release();WL=null}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&((G&&!$('play').classList.contains('hidden'))||mRun))wake()});
+function buzz(){try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}
+ try{const c=AC,o=c.createOscillator(),g=c.createGain();o.frequency.value=440;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.3,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+1.2);o.start();o.stop(c.currentTime+1.2)}catch(e){}}
+$('locgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.classList.toggle('x')});
+$('pause').addEventListener('click',()=>{G.paused=!G.paused;if(!G.paused)G.endAt=Date.now()+G.left*1000;$('pause').textContent=G.paused?'Continuar':'Pausar'});
+let armT=null;
+$('end').addEventListener('click',()=>{const b=$('end');
+ if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Toque de novo para revelar';b.classList.add('danger');clearTimeout(armT);armT=setTimeout(disarm,3000);return}
+ disarm();clearInterval(tick);endRound()});
+function disarm(){const b=$('end');delete b.dataset.arm;b.textContent='Encerrar rodada';b.classList.remove('danger')}
+function endRound(){
+ sleep();
+ $('r-loc').textContent=G.loc.l;
+ $('r-spy').innerHTML=(G.spies.length>1?'Espiões: ':'Espião: ')+G.spies.map(p=>`<strong>${esc(p)}</strong>`).join(' e ');
+ $('again').disabled=true;
+ scoreUI($('outs'),$('acc'),$('pts-note'),S.players,G.spies,()=>{$('again').disabled=false});
+ show('result');
+}
+$('again').addEventListener('click',()=>openSetup('pass'));
+
+/* ---------- início ---------- */
+renderScore();renderSetup();
+function route(){const h=location.hash.slice(1);if(/^s-/i.test(h)){const cfg=readCode(h.slice(2));if(cfg){$('codeIn').value=cfg.code;checkCode();show('join');return true}}return false}
+if(!route())show('home');
+window.addEventListener('hashchange',route);
+}
+</script>
+</body>
+</html>
