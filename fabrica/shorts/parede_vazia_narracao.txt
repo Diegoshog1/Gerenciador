@@ -1,0 +1,76 @@
+A PAREDE VAZIA — roteiro de narração (ElevenLabs v4, Stability: Natural)
+Gere um bloco por vez. Numere os áudios 01, 02, 03...
+
+==================================================
+INGLÊS
+==================================================
+
+01
+[quietly] August 21st, 1911. A Monday. The Louvre is closed.
+
+02
+A man in a white worker's smock walks out a side door... with the Mona Lisa hidden under it.
+
+03
+Nobody notices. Not that day.
+
+04
+The next morning, a painter arrives to sketch her. He finds four iron hooks on a bare wall.
+
+05
+[tense] The guards assume she's at the photographer's. Hours pass before anyone checks.
+
+06
+Then the panic. Borders closed. A poet arrested. Picasso questioned.
+
+07
+And Paris does something strange — it lines up to stare at the empty wall.
+
+08
+Franz Kafka was one of them.
+
+09
+[firmly] The thief was Vincenzo Peruggia.
+
+10
+He kept her in a trunk for two years.
+
+11
+[casually] Would you have paid to see the empty wall?
+
+==================================================
+PORTUGUÊS
+==================================================
+
+01
+[quietly] 21 de agosto de 1911. Uma segunda-feira. O Louvre está fechado.
+
+02
+Um homem de avental branco de operário sai por uma porta lateral... com a Mona Lisa escondida por baixo.
+
+03
+Ninguém percebe. Não naquele dia.
+
+04
+Na manhã seguinte, um pintor chega pra desenhar o quadro. Encontra quatro ganchos de ferro numa parede vazia.
+
+05
+[tense] Os guardas acham que ela foi pro fotógrafo. Passam horas até alguém conferir.
+
+06
+Aí vem o pânico. Fronteiras fechadas. Um poeta preso. Picasso interrogado.
+
+07
+E Paris faz uma coisa estranha — forma fila pra olhar a parede vazia.
+
+08
+Franz Kafka foi um deles.
+
+09
+[firmly] O ladrão era Vincenzo Peruggia.
+
+10
+Guardou o quadro num baú por dois anos.
+
+11
+[casually] Você pagaria pra ver a parede vazia?
