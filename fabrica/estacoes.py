@@ -14,6 +14,7 @@ Todas recebem `idioma` ("en" ou "pt"), que escolhe o guia de estilo do canal cer
 
 import anthropic
 
+from .antijunk import CHECKLIST_JULGAMENTO
 from .estilo import GUIAS
 from .modelos import Checagem, Embalagem, Ideia, ListaIdeias, Roteiro
 
@@ -183,7 +184,10 @@ def checar_roteiro(roteiro: Roteiro, dossie: str, idioma: str = "en") -> Checage
 2. Flag legend presented as fact = 'grave'.
 3. Flag every banned phrase or generic-AI wording = 'media'.
 4. Flag weak hooks, missing structure parts (detail, hands segment, verdict, flash) = 'media'.
-5. Minor rhythm or clarity issues = 'leve'."""
+5. Minor rhythm or clarity issues = 'leve'.
+
+""" + CHECKLIST_JULGAMENTO + """
+Classify these as 'media' unless marked 'grave' above."""
     if idioma == "pt":
         papel += "\n6. Flag anything that sounds translated or unnatural in Brazilian Portuguese = 'media'."
 
