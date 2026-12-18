@@ -2,10 +2,14 @@
 Linha de produção: liga as estações e guarda cada etapa em disco.
 
 Cada vídeo vira uma pasta em fabrica/producao/<id>/ com:
-  estado.json  — tudo o que as estações produziram
-  dossie.md    — pesquisa com fontes
-  roteiro.md   — roteiro para revisar
-  pacote.md    — pacote final para montar o vídeo (depois da aprovação)
+  estado.json     — tudo o que as estações produziram
+  dossie.md       — pesquisa com fontes (serve para os dois idiomas)
+  roteiro_en.md   — roteiro do canal em inglês      (roteiro_pt.md para o canal brasileiro)
+  pacote_en.md    — pacote final do canal em inglês (pacote_pt.md para o canal brasileiro)
+
+Dois caminhos:
+  • Episódio do canal em inglês  → aprovado → (opcional) versão adaptada para o canal brasileiro
+  • Episódio exclusivo brasileiro → escrito direto em português
 """
 
 import json
@@ -19,7 +23,8 @@ from .museus import buscar_imagens
 
 PASTA = Path(__file__).parent / "producao"
 HISTORICO = PASTA / "historico.json"
-PAUTA_ATUAL = PASTA / "pauta_atual.json"
+PAUTAS = {"en": PASTA / "pauta_atual.json", "pt": PASTA / "pauta_br.json"}
+IDIOMAS = ("en", "pt")
 
 
 # ─── Estado em disco ─────────────────────────────────────────────────────────
@@ -55,106 +60,152 @@ def listar() -> list[dict]:
     return [e for e in estados if e]
 
 
+def resumo_status(estado: dict) -> str:
+    partes = [f"{i.upper()}: {v['status']}" for i, v in estado.get("versoes", {}).items()]
+    return " · ".join(partes) or estado.get("status", "?")
+
+
 def historico() -> list[str]:
     return _ler(HISTORICO, [])
 
 
 def _slug(texto: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", texto.lower()).strip("-")
-    return s[:40] or "video"
+    return s[:30] or "video"
+
+
+def caminho_roteiro(vid: str, idioma: str) -> Path:
+    return _pasta(vid) / f"roteiro_{idioma}.md"
+
+
+def caminho_pacote(vid: str, idioma: str) -> Path:
+    return _pasta(vid) / f"pacote_{idioma}.md"
 
 
 # ─── Etapas ──────────────────────────────────────────────────────────────────
 
-def nova_pauta(tema: str = "", quantidade: int = 5) -> list[Ideia]:
+def nova_pauta(tema: str = "", quantidade: int = 5, idioma: str = "en") -> list[Ideia]:
     ja_feitos = historico() + [e["ideia"]["titulo_provisorio"] for e in listar()]
-    ideias = estacoes.gerar_pauta(ja_feitos, tema, quantidade)
-    _gravar(PAUTA_ATUAL, [i.model_dump() for i in ideias])
+    ideias = estacoes.gerar_pauta(ja_feitos, tema, quantidade, idioma)
+    _gravar(PAUTAS[idioma], [i.model_dump() for i in ideias])
     return ideias
 
 
-def pauta_atual() -> list[Ideia]:
-    return [Ideia(**i) for i in _ler(PAUTA_ATUAL, [])]
+def pauta_atual(idioma: str = "en") -> list[Ideia]:
+    return [Ideia(**i) for i in _ler(PAUTAS[idioma], [])]
 
 
-def produzir_roteiro(ideia: Ideia, avisar=print) -> dict:
+def _checar_e_corrigir(roteiro: Roteiro, dossie: str, idioma: str, avisar) -> tuple[Roteiro, Checagem]:
+    avisar("🧐 Checando fatos e frases genéricas...")
+    checagem = estacoes.checar_roteiro(roteiro, dossie, idioma)
+    if checagem.problemas:
+        avisar(f"🛠️ Corrigindo {len(checagem.problemas)} ponto(s) apontados na checagem...")
+        roteiro = estacoes.revisar_roteiro(roteiro, dossie, checagem=checagem, idioma=idioma)
+        checagem = estacoes.checar_roteiro(roteiro, dossie, idioma)
+    return roteiro, checagem
+
+
+def produzir_roteiro(ideia: Ideia, avisar=print, idioma: str = "en") -> dict:
     """Estações 2 a 4: pesquisa → roteiro → checagem → revisão automática."""
     vid = f"{datetime.now():%Y%m%d-%H%M}-{_slug(ideia.titulo_provisorio)}"
-    estado = {"id": vid, "status": "pesquisando", "ideia": ideia.model_dump()}
+    estado = {"id": vid, "idioma_original": idioma, "ideia": ideia.model_dump(),
+              "versoes": {idioma: {"status": "pesquisando"}}}
     salvar(estado)
 
     avisar("🔎 Pesquisando (busca na web)...")
-    dossie = estacoes.pesquisar(ideia)
-    estado.update(dossie=dossie, status="escrevendo")
+    dossie = estacoes.pesquisar(ideia, idioma)
+    estado["dossie"] = dossie
     (_pasta(vid) / "dossie.md").write_text(dossie, encoding="utf-8")
+    estado["versoes"][idioma]["status"] = "escrevendo"
     salvar(estado)
 
     avisar("✍️ Escrevendo o roteiro...")
-    roteiro = estacoes.escrever_roteiro(ideia, dossie)
-
-    avisar("🧐 Checando fatos e frases genéricas...")
-    checagem = estacoes.checar_roteiro(roteiro, dossie)
-    if checagem.problemas:
-        avisar(f"🛠️ Corrigindo {len(checagem.problemas)} ponto(s) apontados na checagem...")
-        roteiro = estacoes.revisar_roteiro(roteiro, dossie, checagem=checagem)
-        checagem = estacoes.checar_roteiro(roteiro, dossie)
-
-    _registrar_roteiro(estado, roteiro, checagem)
+    roteiro = estacoes.escrever_roteiro(ideia, dossie, idioma)
+    roteiro, checagem = _checar_e_corrigir(roteiro, dossie, idioma, avisar)
+    _registrar_roteiro(estado, idioma, roteiro, checagem)
     return estado
 
 
-def refazer_roteiro(vid: str, feedback: str, avisar=print) -> dict:
-    """Aplica o seu feedback ao roteiro e checa de novo."""
+def adaptar_para_pt(vid: str, avisar=print) -> dict:
+    """Cria a versão do canal brasileiro a partir do roteiro em inglês aprovado."""
     estado = carregar(vid)
-    roteiro = Roteiro(**estado["roteiro"])
+    en = estado["versoes"].get("en")
+    if not en or en["status"] != "aprovado":
+        raise RuntimeError("Aprove o roteiro em inglês antes de gerar a versão em português.")
+    if "pt" in estado["versoes"]:
+        raise RuntimeError("A versão em português deste vídeo já existe.")
+
+    estado["versoes"]["pt"] = {"status": "adaptando"}
+    salvar(estado)
+    avisar("🇧🇷 Adaptando o roteiro para o canal em português...")
+    roteiro = estacoes.adaptar_para_pt(Roteiro(**en["roteiro"]), estado["dossie"])
+    roteiro, checagem = _checar_e_corrigir(roteiro, estado["dossie"], "pt", avisar)
+    _registrar_roteiro(estado, "pt", roteiro, checagem)
+    return estado
+
+
+def refazer_roteiro(vid: str, feedback: str, avisar=print, idioma: str = "en") -> dict:
+    """Aplica o seu feedback ao roteiro de um idioma e checa de novo."""
+    estado = carregar(vid)
+    roteiro = Roteiro(**estado["versoes"][idioma]["roteiro"])
     avisar("🛠️ Aplicando seu feedback...")
-    roteiro = estacoes.revisar_roteiro(roteiro, estado["dossie"], feedback=feedback)
+    roteiro = estacoes.revisar_roteiro(roteiro, estado["dossie"], feedback=feedback, idioma=idioma)
     avisar("🧐 Checando de novo...")
-    checagem = estacoes.checar_roteiro(roteiro, estado["dossie"])
-    _registrar_roteiro(estado, roteiro, checagem)
+    checagem = estacoes.checar_roteiro(roteiro, estado["dossie"], idioma)
+    _registrar_roteiro(estado, idioma, roteiro, checagem)
     return estado
 
 
-def aprovar(vid: str, avisar=print) -> Path:
-    """Estações 6 e 8: imagens dos museus + embalagem → pacote.md."""
+def aprovar(vid: str, avisar=print, idioma: str = "en") -> Path:
+    """Estações 6 e 8: imagens dos museus + embalagem → pacote_<idioma>.md."""
     estado = carregar(vid)
-    roteiro = Roteiro(**estado["roteiro"])
+    versao = estado["versoes"][idioma]
+    roteiro = Roteiro(**versao["roteiro"])
 
     avisar("📦 Criando títulos, thumbnails e descrição...")
-    embalagem = estacoes.embalar(roteiro)
+    embalagem = estacoes.embalar(roteiro, idioma)
 
-    avisar("🖼️ Procurando imagens em domínio público nos museus...")
-    imagens = buscar_imagens(roteiro.obras_citadas)
+    # As imagens servem para os dois idiomas: só busca uma vez.
+    if "imagens" not in estado:
+        avisar("🖼️ Procurando imagens em domínio público nos museus...")
+        estado["imagens"] = buscar_imagens(roteiro.obras_citadas)
 
-    estado.update(embalagem=embalagem.model_dump(), imagens=imagens, status="aprovado")
+    versao.update(embalagem=embalagem.model_dump(), status="aprovado")
     salvar(estado)
 
     hist = historico()
     if roteiro.titulo_provisorio not in hist:
         _gravar(HISTORICO, hist + [roteiro.titulo_provisorio])
 
-    caminho = _pasta(vid) / "pacote.md"
-    caminho.write_text(_pacote_md(estado, roteiro, embalagem, imagens), encoding="utf-8")
+    caminho = caminho_pacote(vid, idioma)
+    caminho.write_text(_pacote_md(estado, idioma, roteiro, embalagem, estado["imagens"]), encoding="utf-8")
     return caminho
 
 
 # ─── Saídas em markdown ──────────────────────────────────────────────────────
 
-def _registrar_roteiro(estado: dict, roteiro: Roteiro, checagem: Checagem) -> None:
-    estado.update(roteiro=roteiro.model_dump(), checagem=checagem.model_dump(), status="aguardando_revisao")
+BANDEIRA = {"en": "🇺🇸 Canal em inglês", "pt": "🇧🇷 Canal em português"}
+
+
+def _registrar_roteiro(estado: dict, idioma: str, roteiro: Roteiro, checagem: Checagem) -> None:
+    estado["versoes"][idioma] = {
+        "status": "aguardando_revisao",
+        "roteiro": roteiro.model_dump(),
+        "checagem": checagem.model_dump(),
+    }
     salvar(estado)
-    (_pasta(estado["id"]) / "roteiro.md").write_text(roteiro_md(roteiro, checagem), encoding="utf-8")
+    caminho_roteiro(estado["id"], idioma).write_text(roteiro_md(roteiro, checagem, idioma), encoding="utf-8")
 
 
 def _narracao(roteiro: Roteiro) -> str:
     return "\n\n".join(s.narracao for s in roteiro.secoes)
 
 
-def roteiro_md(roteiro: Roteiro, checagem: Checagem) -> str:
+def roteiro_md(roteiro: Roteiro, checagem: Checagem, idioma: str = "en") -> str:
     palavras = len(_narracao(roteiro).split())
     linhas = [
         f"# {roteiro.titulo_provisorio}",
-        f"*{palavras} palavras ≈ {palavras / 150:.0f} min de narração*",
+        f"{BANDEIRA[idioma]} · *{palavras} palavras ≈ {palavras / 150:.0f} min de narração*",
         "",
         "## Checagem",
         f"{'✅ Aprovado' if checagem.aprovado else '⚠️ Com pendências'} — {checagem.resumo}",
@@ -179,15 +230,17 @@ def roteiro_md(roteiro: Roteiro, checagem: Checagem) -> str:
     return "\n".join(linhas)
 
 
-def _pacote_md(estado: dict, roteiro: Roteiro, emb: Embalagem, imagens: list[dict]) -> str:
+def _pacote_md(estado: dict, idioma: str, roteiro: Roteiro, emb: Embalagem, imagens: list[dict]) -> str:
+    narracao = ("## 3. Narração (gravar com a sua voz ou colar no ElevenLabs com a sua voz clonada)"
+                if idioma == "pt" else "## 3. Narração (colar no ElevenLabs)")
     linhas = [
         f"# Pacote de produção — {roteiro.titulo_provisorio}",
-        f"Série: {estado['ideia']['serie']}  ·  ID: {estado['id']}",
+        f"{BANDEIRA[idioma]} · Série: {estado['ideia']['serie']} · ID: {estado['id']}",
         "",
         "## 1. Títulos (escolha um)", *[f"- {t}" for t in emb.titulos],
         "", "## 2. Thumbnails",
         *[f"- **\"{t.texto}\"** — {t.visual}" for t in emb.thumbnails],
-        "", "## 3. Narração (colar no ElevenLabs)", "", "```", _narracao(roteiro), "```",
+        "", narracao, "", "```", _narracao(roteiro), "```",
         "", "## 4. Roteiro de montagem",
     ]
     for i, s in enumerate(roteiro.secoes, 1):
@@ -218,4 +271,6 @@ def _pacote_md(estado: dict, roteiro: Roteiro, emb: Embalagem, imagens: list[dic
         "- [ ] Capítulos preenchidos na descrição",
         "- [ ] Música licenciada (Epidemic/Audio Library)",
     ]
+    if len(estado.get("versoes", {})) > 1:
+        linhas.append("- [ ] Link para a versão do outro canal na descrição (opcional)")
     return "\n".join(linhas)

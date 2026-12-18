@@ -1,12 +1,16 @@
 """
-Fábrica de vídeos do canal.
+Fábrica de vídeos dos canais (inglês e português).
 
 Uso:
-  python -m fabrica bot                  # liga o bot do Telegram (recomendado)
-  python -m fabrica pauta ["tema"]       # sugere ideias no terminal
-  python -m fabrica produzir N           # produz o roteiro da ideia N da última pauta
-  python -m fabrica refazer ID "o que mudar"
-  python -m fabrica aprovar ID           # gera o pacote final
+  python -m fabrica bot                      # liga o bot do Telegram (recomendado)
+
+  python -m fabrica pauta ["tema"]           # ideias para o canal em inglês
+  python -m fabrica pautabr ["tema"]         # ideias exclusivas para o canal brasileiro
+  python -m fabrica produzir N               # produz a ideia N da última /pauta (inglês)
+  python -m fabrica produzirbr N             # produz a ideia N da última /pautabr (português)
+  python -m fabrica refazer ID en|pt "o que mudar"
+  python -m fabrica aprovar ID en|pt         # gera o pacote final daquele idioma
+  python -m fabrica adaptar ID               # cria a versão em português de um vídeo aprovado em inglês
   python -m fabrica status
 """
 
@@ -34,23 +38,36 @@ def main() -> None:
 
     from . import pipeline
 
-    if cmd == "pauta":
-        for n, i in enumerate(pipeline.nova_pauta(" ".join(resto)), 1):
+    def mostrar_pauta(ideias, comando):
+        for n, i in enumerate(ideias, 1):
             print(f"\n{n}. {i.titulo_provisorio}  [{i.serie}]\n   🎣 {i.gancho}\n   💬 {i.por_que_funciona}")
-        print("\nPara produzir: python -m fabrica produzir N")
-    elif cmd == "produzir":
-        ideia = pipeline.pauta_atual()[int(resto[0]) - 1]
-        estado = pipeline.produzir_roteiro(ideia)
-        print(f"\n✅ Roteiro em fabrica/producao/{estado['id']}/roteiro.md")
-        print(f"   Aprovar: python -m fabrica aprovar {estado['id']}")
+        print(f"\nPara produzir: python -m fabrica {comando} N")
+
+    def mostrar_roteiro(estado, idioma):
+        print(f"\n✅ Roteiro em {pipeline.caminho_roteiro(estado['id'], idioma)}")
+        print(f"   Aprovar: python -m fabrica aprovar {estado['id']} {idioma}")
+
+    if cmd == "pauta":
+        mostrar_pauta(pipeline.nova_pauta(" ".join(resto), idioma="en"), "produzir")
+    elif cmd == "pautabr":
+        mostrar_pauta(pipeline.nova_pauta(" ".join(resto), idioma="pt"), "produzirbr")
+    elif cmd in ("produzir", "produzirbr"):
+        idioma = "pt" if cmd == "produzirbr" else "en"
+        ideia = pipeline.pauta_atual(idioma)[int(resto[0]) - 1]
+        mostrar_roteiro(pipeline.produzir_roteiro(ideia, idioma=idioma), idioma)
+    elif cmd == "adaptar":
+        mostrar_roteiro(pipeline.adaptar_para_pt(resto[0]), "pt")
     elif cmd == "refazer":
-        estado = pipeline.refazer_roteiro(resto[0], " ".join(resto[1:]))
-        print(f"\n✅ Roteiro atualizado em fabrica/producao/{estado['id']}/roteiro.md")
+        vid, idioma = resto[0], resto[1]
+        mostrar_roteiro(pipeline.refazer_roteiro(vid, " ".join(resto[2:]), idioma=idioma), idioma)
     elif cmd == "aprovar":
-        print(f"\n📦 Pacote pronto: {pipeline.aprovar(resto[0])}")
+        idioma = resto[1] if len(resto) > 1 else "en"
+        print(f"\n📦 Pacote pronto: {pipeline.aprovar(resto[0], idioma=idioma)}")
+        if idioma == "en":
+            print(f"   Versão em português: python -m fabrica adaptar {resto[0]}")
     elif cmd == "status":
         for e in pipeline.listar():
-            print(f"{e['id']}  —  {e['status']}")
+            print(f"{e['id']}  —  {pipeline.resumo_status(e)}")
     else:
         print(__doc__)
 

@@ -7,9 +7,9 @@ Serie = Literal["ART CRIMES", "CURSED PAINTINGS", "THE DETAIL NOBODY SEES", "INK
 
 
 class Ideia(BaseModel):
-    titulo_provisorio: str = Field(description="Working title in English")
+    titulo_provisorio: str = Field(description="Working title, in the channel's language")
     serie: Serie
-    gancho: str = Field(description="The cold-open hook in one or two sentences, in English")
+    gancho: str = Field(description="The cold-open hook in one or two sentences, in the channel's language")
     por_que_funciona: str = Field(description="Why this would perform, in Brazilian Portuguese")
     obras_principais: List[str] = Field(description="Main artworks involved: 'Title — Artist'")
 
@@ -20,7 +20,7 @@ class ListaIdeias(BaseModel):
 
 class Secao(BaseModel):
     titulo: str = Field(description="Internal section name (not read aloud)")
-    narracao: str = Field(description="Exact narration text, in English, written for the ear")
+    narracao: str = Field(description="Exact narration text in the channel's language, written for the ear")
     sugestao_visual: str = Field(description="What should be on screen, for the editor")
 
 
@@ -39,7 +39,7 @@ class Problema(BaseModel):
     trecho: str = Field(description="Exact excerpt of the script with the problem")
     problema: str = Field(description="What is wrong, in Brazilian Portuguese")
     gravidade: Literal["grave", "media", "leve"]
-    correcao: str = Field(description="Suggested fix, in English")
+    correcao: str = Field(description="Suggested fix, in the script's language")
 
 
 class Checagem(BaseModel):
@@ -57,8 +57,8 @@ class ConceitoThumb(BaseModel):
 class Embalagem(BaseModel):
     titulos: List[str] = Field(description="3 title options, under 70 characters, no clickbait lies")
     thumbnails: List[ConceitoThumb]
-    descricao: str = Field(description="YouTube description in English, with sources and chapters placeholder")
+    descricao: str = Field(description="YouTube description in the channel's language, with sources and chapters placeholder")
     tags: List[str]
-    comentario_fixado: str = Field(description="Pinned comment in English with sources and the question")
+    comentario_fixado: str = Field(description="Pinned comment in the channel's language, with sources and the question")
     precisa_rotulo_ia: bool = Field(description="True if the planned visuals include realistic AI-generated scenes")
     motivo_rotulo: str = Field(description="Why the AI label is or is not needed, in Brazilian Portuguese")

@@ -73,3 +73,88 @@ with a craftsperson's eye. This is the channel's edge — use it in every video:
 - No two videos may share the same script skeleton sentences or the same hook formula.
 - No shock/clickbait claims the video doesn't deliver.
 """
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Canal em português
+# ═══════════════════════════════════════════════════════════════════════════
+
+CANAL_NOME_PT = os.environ.get("CANAL_NOME_PT", "[NOME DO CANAL]")
+
+GUIA_DO_CANAL_PT = f"""
+# {CANAL_NOME_PT} — Guia de estilo do canal em português (interno, para todos os agentes)
+
+## O que é o canal
+Documentários longos (15 a 25 min) em português do Brasil sobre os mistérios, crimes e
+histórias escondidas da arte e da tatuagem. É o canal irmão de um canal em inglês: muitos
+episódios são adaptados de lá, mas este canal também tem episódios exclusivos sobre o Brasil
+e o mundo lusófono (ex.: Lucky Tattoo e o primeiro estúdio profissional do Brasil, em Santos,
+1959; tatuagem nas prisões brasileiras; grafismos indígenas).
+
+Público: brasileiros adultos curiosos, que gostam de história, mistério e crimes reais.
+Inteligentes, mas não especialistas. Nunca falar de cima para baixo.
+
+## O narrador (o ponto de vista do canal)
+O narrador é o próprio criador: um tatuador brasileiro de blackwork e neo-tradicional,
+falando com a própria voz. Escreva como ele falaria — português brasileiro natural,
+conversado, com frases curtas, sem gíria forçada e sem cara de texto traduzido.
+- Pelo menos duas vezes por vídeo, uma observação que só um artista faria
+  ("como tatuador, o que me chama atenção aqui é...").
+- Tomar partido: terminar com um veredito pessoal claro e chamar a discordância.
+- Nunca reivindicar credenciais além disso. Nunca dar conselho jurídico, médico ou financeiro.
+
+## Séries (código interno → nome no canal)
+- ART CRIMES → CRIMES DA ARTE
+- CURSED PAINTINGS → OBRAS MALDITAS
+- THE DETAIL NOBODY SEES → O DETALHE QUE NINGUÉM VÊ
+- INK HISTORY → HISTÓRIA DA TINTA
+
+## Estrutura fixa (o formato é fixo, a história não)
+1. Abertura fria (primeiros 30 s): começa no momento mais intenso. Sem "fala, galera", sem apresentação.
+2. Contexto: quem, quando, onde — rápido.
+3. A história em 3 a 5 atos, cada um terminando com uma pergunta que puxa para o próximo.
+4. "O detalhe que ninguém vê": zoom num detalhe específico da obra (marcar para o editor).
+5. Momento das mãos: o narrador desenha um detalhe no papel (marcar para o editor).
+6. Veredito: a opinião pessoal do narrador, dita claramente como opinião.
+7. Fechamento com flash: o narrador reimagina a obra como um flash de tatuagem (uma ou duas linhas).
+8. Uma pergunta para os comentários. Sem pedir like e inscrição.
+
+## Regras de adaptação (quando vier de um roteiro em inglês)
+- NÃO é tradução literal: reescreva como se tivesse sido pensado em português.
+- Converta unidades (milhas → km, pés → metros, Fahrenheit → Celsius) e explique valores
+  em dinheiro antigo com uma comparação que faça sentido para o brasileiro.
+- Use o título oficial em português das obras quando existir ("A Noite Estrelada",
+  "O Grito"); senão, traduza e dê o original na primeira menção.
+- Datas no formato brasileiro, por extenso quando for falado.
+- Quando houver uma ligação com o Brasil (um museu brasileiro, um caso parecido aqui,
+  um artista brasileiro), inclua — mas só se estiver no dossiê de pesquisa.
+- Expressões e piadas em inglês: troque por equivalentes naturais, ou corte.
+
+## Regras de escrita
+- Concreto vence vago: datas, nomes, lugares, valores, citações de cartas, processos, boletins.
+- Escrever para o ouvido: sem listas e sem títulos na narração. Pausas marcadas como "[pausa]".
+- Separar fato de lenda ("os registros mostram..." vs. "a lenda diz...").
+- Nunca inventar citações, números ou fontes. Se algo é incerto, dizer isso no vídeo.
+
+## Frases proibidas (soam como canal dark genérico ou texto de IA)
+"Fala, galera", "No vídeo de hoje", "Nesse vídeo de hoje", "Você não vai acreditar",
+"Prepare-se", "mergulhar"/"mergulhe", "Fique até o final", "segredo sombrio",
+"desvendar o mistério", "envolto em mistério", "uma verdadeira jornada",
+"Não esqueça de deixar seu like", "nos dias de hoje", "é importante ressaltar",
+"vale ressaltar", "intrigante", "fascinante", "e o resto é história",
+"o que aconteceu depois vai te chocar".
+
+## Visual
+- Imagens reais de museus em domínio público, com zoom lento nos detalhes.
+- Imagens de IA só para cenas sem registro histórico, nunca para falsificar obra, documento
+  ou foto real. Cenas realistas de IA exigem o rótulo de conteúdo alterado/sintético do YouTube.
+- Thumbnails: estética de flash de tatuagem em duas tintas (preto + uma cor), traço blackwork,
+  anotações à mão sobre a obra, no máximo 3 palavras em português.
+
+## Cuidados com as políticas do YouTube
+- Todo vídeo precisa de análise e narrativa originais — nunca um resumo da Wikipédia reescrito.
+- Dois vídeos não podem repetir as mesmas frases-esqueleto nem a mesma fórmula de gancho.
+- Nada de promessa no título que o vídeo não cumpre.
+"""
+
+GUIAS = {"en": GUIA_DO_CANAL, "pt": GUIA_DO_CANAL_PT}
