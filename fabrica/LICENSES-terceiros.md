@@ -57,3 +57,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonte Anton (fabrica/shorts/fontes/Anton-Regular.ttf)
+
+Copyright 2020 The Anton Project Authors. SIL Open Font License 1.1, texto completo em `fabrica/shorts/fontes/OFL-Anton.txt`.
+
+## Imagens (fabrica/shorts/img/)
+
+Wikimedia Commons, domínio público. Licença, data e página de cada arquivo em `fabrica/shorts/img/meta.json`.

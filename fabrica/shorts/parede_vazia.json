@@ -1,0 +1,56 @@
+{
+  "id": "parede-vazia",
+  "serie": "ART CRIMES / CRIMES DA ARTE",
+  "fps": 30,
+  "whisper": "small",
+  "pasta_imagens": "img",
+  "pasta_saida": "../producao/shorts",
+  "cor": {"saturacao": 0.85, "contraste": 1.08, "quente": true},
+
+  "imagens": {
+    "mona":      {"arquivo": "mona.jpg",      "commons": "File:Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg", "licenca": "Domínio público", "data": "1503–1506"},
+    "parede":    {"arquivo": "parede.jpg",    "commons": "File:Mona Lisa stolen-1911.jpg", "licenca": "Domínio público (PD-anon-expired)", "data": "1911-08"},
+    "iskry":     {"arquivo": "iskry.jpg",     "commons": "File:1911. Искры №31 001.jpg", "licenca": "Domínio público", "data": "1911"},
+    "roubando":  {"arquivo": "roubando.jpg",  "commons": "File:Vincenzio Peruggia stealing Mona Lisa.jpg", "licenca": "Domínio público", "data": "1911"},
+    "peruggia":  {"arquivo": "peruggia.jpg",  "commons": "File:Vincenzo peruggia.jpg", "licenca": "Domínio público (PD-anon-70-EU)", "data": "1909"},
+    "excelsior": {"arquivo": "excelsior.jpg", "commons": "File:Excelsior - Vincenzo Peruggia - Vol de La Joconde - Mona Lisa.jpg", "licenca": "Domínio público", "data": "1913-12-14"},
+    "kafka":     {"arquivo": "kafka.jpg",     "commons": "File:Franz Kafka 1910.jpg", "licenca": "Domínio público", "data": "1910"}
+  },
+
+  "versoes": {
+    "en": {
+      "voz_piper": "~/piper-vozes/en_US-ryan-high.onnx",
+      "velocidade": 1.05,
+      "cenas": [
+        {"texto": "[quietly] August 21st, 1911. A Monday. The Louvre is closed.", "imagem": "mona", "de": [0.5, 0.27], "zoom": [2.2, 1.9], "pausa": 0.35},
+        {"texto": "A man in a white worker's smock walks out a side door... with the Mona Lisa hidden under it.", "imagem": "roubando", "modo": "conter", "zoom": [1.0, 1.1], "pausa": 0.4},
+        {"texto": "Nobody notices. Not that day.", "imagem": "mona", "de": [0.5, 0.4], "zoom": [1.45, 1.25], "pausa": 0.6},
+        {"texto": "The next morning, a painter arrives to sketch her. He finds four iron hooks on a bare wall.", "imagem": "parede", "de": [0.5, 0.5], "zoom": [1.0, 1.3], "pausa": 0.35},
+        {"texto": "[tense] The guards assume she's at the photographer's. Hours pass before anyone checks.", "imagem": "parede", "de": [0.35, 0.55], "para": [0.6, 0.5], "zoom": [1.4, 1.5], "pausa": 0.45},
+        {"texto": "Then the panic. Borders closed. A poet arrested. Picasso questioned.", "imagem": "iskry", "modo": "conter", "zoom": [1.0, 1.12], "pausa": 0.35},
+        {"texto": "And Paris does something strange — it lines up to stare at the empty wall.", "imagem": "parede", "modo": "conter", "zoom": [1.0, 1.08], "pausa": 0.3},
+        {"texto": "Franz Kafka was one of them.", "imagem": "kafka", "modo": "conter", "zoom": [1.0, 1.1], "pausa": 0.6},
+        {"texto": "[firmly] The thief was Vincenzo Peruggia.", "imagem": "peruggia", "modo": "conter", "zoom": [1.0, 1.15], "pausa": 0.25},
+        {"texto": "He kept her in a trunk for two years.", "imagem": "excelsior", "modo": "conter", "de": [0.5, 0.35], "zoom": [1.0, 1.2], "pausa": 0.6},
+        {"texto": "[casually] Would you have paid to see the empty wall?", "imagem": "mona", "modo": "conter", "zoom": [1.0, 1.05], "pausa": 0.2}
+      ]
+    },
+    "pt": {
+      "voz_piper": "~/piper-vozes/pt_BR-faber-medium.onnx",
+      "velocidade": 1.0,
+      "cenas": [
+        {"texto": "[quietly] 21 de agosto de 1911. Uma segunda-feira. O Louvre está fechado.", "imagem": "mona", "de": [0.5, 0.27], "zoom": [2.2, 1.9], "pausa": 0.35},
+        {"texto": "Um homem de avental branco de operário sai por uma porta lateral... com a Mona Lisa escondida por baixo.", "imagem": "roubando", "modo": "conter", "zoom": [1.0, 1.1], "pausa": 0.4},
+        {"texto": "Ninguém percebe. Não naquele dia.", "imagem": "mona", "de": [0.5, 0.4], "zoom": [1.45, 1.25], "pausa": 0.6},
+        {"texto": "Na manhã seguinte, um pintor chega pra desenhar o quadro. Encontra quatro ganchos de ferro numa parede vazia.", "imagem": "parede", "de": [0.5, 0.5], "zoom": [1.0, 1.3], "pausa": 0.35},
+        {"texto": "[tense] Os guardas acham que ela foi pro fotógrafo. Passam horas até alguém conferir.", "imagem": "parede", "de": [0.35, 0.55], "para": [0.6, 0.5], "zoom": [1.4, 1.5], "pausa": 0.45},
+        {"texto": "Aí vem o pânico. Fronteiras fechadas. Um poeta preso. Picasso interrogado.", "imagem": "iskry", "modo": "conter", "zoom": [1.0, 1.12], "pausa": 0.35},
+        {"texto": "E Paris faz uma coisa estranha — forma fila pra olhar a parede vazia.", "imagem": "parede", "modo": "conter", "zoom": [1.0, 1.08], "pausa": 0.3},
+        {"texto": "Franz Kafka foi um deles.", "imagem": "kafka", "modo": "conter", "zoom": [1.0, 1.1], "pausa": 0.6},
+        {"texto": "[firmly] O ladrão era Vincenzo Peruggia.", "imagem": "peruggia", "modo": "conter", "zoom": [1.0, 1.15], "pausa": 0.25},
+        {"texto": "Guardou o quadro num baú por dois anos.", "imagem": "excelsior", "modo": "conter", "de": [0.5, 0.35], "zoom": [1.0, 1.2], "pausa": 0.6},
+        {"texto": "[casually] Você pagaria pra ver a parede vazia?", "imagem": "mona", "modo": "conter", "zoom": [1.0, 1.05], "pausa": 0.2}
+      ]
+    }
+  }
+}

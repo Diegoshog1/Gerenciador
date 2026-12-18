@@ -70,3 +70,37 @@ Usa o Claude Opus 5.5 (US$ 4 por milhão de tokens de entrada e US$ 20 por milh�
 1. Narração automática (API do ElevenLabs) e download das imagens.
 2. Montagem automática (ffmpeg/MoviePy) e upload agendado (YouTube Data API).
 3. Leitura de CTR e retenção (YouTube Analytics) alimentando a pauta.
+
+## Montador de Shorts (`fabrica/shorts/`)
+
+Transforma um roteiro em JSON num vídeo 9:16 pronto: movimento lento nas
+imagens, legenda palavra a palavra (fonte Anton), cor do canal, vinheta,
+grão e áudio normalizado em -14 LUFS (padrão do YouTube).
+
+Precisa de `ffmpeg` instalado (`brew install ffmpeg` no Mac).
+
+```bash
+# 1. baixar as imagens que faltam (Wikimedia Commons, domínio público)
+python -m fabrica.shorts.baixar_imagens fabrica/shorts/parede_vazia.json
+
+# 2a. com a narração da ElevenLabs (recomendado)
+python -m fabrica.shorts.montar fabrica/shorts/parede_vazia.json en --audio narracao_en.mp3
+python -m fabrica.shorts.montar fabrica/shorts/parede_vazia.json pt --audio narracao_pt.mp3
+
+# 2b. rascunho com voz local (Piper), pra conferir ritmo e cortes
+python -m fabrica.shorts.montar fabrica/shorts/parede_vazia.json en
+```
+
+Com `--audio`, o tempo de cada cena e das legendas sai do próprio áudio
+(alinhamento com Whisper), então trocar a voz não exige mexer no JSON. O texto
+da legenda vem do roteiro, não da transcrição, pra nomes saírem certos.
+O vídeo sai em `fabrica/producao/shorts/`.
+
+Para o rascunho com Piper, baixe as vozes em
+`huggingface.co/rhasspy/piper-voices` (`en_US-ryan-high`, `pt_BR-faber-medium`)
+para `~/piper-vozes/`.
+
+No JSON, cada cena tem: `texto` (com as tags da ElevenLabs, que o montador
+ignora), `imagem`, `modo` (`cobrir` corta pra preencher a tela; `conter` mostra
+a imagem inteira sobre fundo desfocado), `zoom` [início, fim], `de`/`para`
+(centro do quadro, 0–1) e `pausa` depois da fala.
