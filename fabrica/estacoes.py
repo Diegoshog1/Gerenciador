@@ -196,7 +196,7 @@ RESEARCH DOSSIER:
 
 
 def revisar_roteiro(roteiro: Roteiro, dossie: str, checagem: Checagem | None = None,
-                    feedback: str = "", idioma: str = "en") -> Roteiro:
+                    feedback: str = "", idioma: str = "en", alertas: list[str] | None = None) -> Roteiro:
     pedido = f"""Revise this script. Keep what works; fix what is listed.
 
 CURRENT SCRIPT (JSON):
@@ -204,6 +204,11 @@ CURRENT SCRIPT (JSON):
 """
     if checagem:
         pedido += f"\nFACT-CHECK REPORT (fix every 'grave' and 'media' item):\n{checagem.model_dump_json(indent=1)}\n"
+    if alertas:
+        pedido += ("\nAUTOMATIC ANTI-JUNK CHECK (counted by code; fix every item: rewrite the flagged "
+                   "constructions, cut the banned phrases, replace mood adjectives with concrete facts, "
+                   "and rewrite any passage repeated from earlier videos):\n"
+                   + "\n".join(f"- {a}" for a in alertas) + "\n")
     if feedback:
         pedido += f"\nCREATOR'S FEEDBACK (highest priority; it may be in Portuguese):\n{feedback}\n"
     pedido += f"\nRESEARCH DOSSIER:\n{dossie}"

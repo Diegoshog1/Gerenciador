@@ -7,7 +7,7 @@ Um canal em inglês e um canal em português. A IA faz o trabalho pesado e você
                               │
         🔎 pesquisa com fontes (busca na web)
         ✍️ roteiro no formato do canal
-        🧐 checagem de fatos + frases genéricas ──► correção automática
+        🧐 checagem de fatos (IA) + anti-junk (código) ──► correção automática
                               │
                     ✋ você lê o roteiro ──► ✏️ pede mudanças (volta)
                               │ ✅ aprova
@@ -57,6 +57,7 @@ Tudo fica salvo em `fabrica/producao/<id>/`: dossiê, roteiro, estado e pacote. 
 ## Onde mexer
 
 - **Identidade dos canais:** edite `estilo.py`. Ele tem um guia para cada canal (`GUIA_DO_CANAL` em inglês e `GUIA_DO_CANAL_PT` em português), com o narrador, as séries, a estrutura, as frases proibidas e as regras de adaptação. Todos os agentes leem o guia do idioma do vídeo.
+- **Anti-junk:** `antijunk.py` checa por código, sem IA, cada roteiro: frases proibidas, vícios de texto de IA ("não é X, é Y", perguntas empilhadas, "Imagine...", travessões, adjetivos de clima, trios dramáticos) e trechos ou ganchos repetidos de vídeos anteriores do mesmo canal. Os limites ficam no topo do arquivo. A lista de frases proibidas fica em `estilo.py` (`FRASES_PROIBIDAS`).
 - **Comportamento de cada agente:** `estacoes.py`.
 - **Formato do pacote final:** `pipeline.py`, função `_pacote_md`.
 

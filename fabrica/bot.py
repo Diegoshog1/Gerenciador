@@ -52,7 +52,8 @@ async def _enviar_roteiro(chat, estado: dict, idioma: str) -> None:
     texto = (
         f"{BANDEIRA[idioma]} *Roteiro pronto*: {versao['roteiro']['titulo_provisorio']}\n\n"
         f"{'✅' if chk['aprovado'] else '⚠️'} Checagem: {chk['resumo']}\n"
-        f"Problemas graves restantes: {graves}\n\n"
+        f"Problemas graves restantes: {graves}\n"
+        f"Anti-junk: {'✅ limpo' if not versao.get('antijunk') else '⚠️ ' + str(len(versao['antijunk'])) + ' alerta(s) — veja no arquivo'}\n\n"
         "Leia o arquivo e escolha:"
     )
     botoes = InlineKeyboardMarkup([[

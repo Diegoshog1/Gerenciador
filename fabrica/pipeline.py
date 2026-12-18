@@ -17,7 +17,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import estacoes
+from . import antijunk, estacoes
 from .modelos import Checagem, Embalagem, Ideia, Roteiro
 from .museus import buscar_imagens
 
@@ -95,14 +95,29 @@ def pauta_atual(idioma: str = "en") -> list[Ideia]:
     return [Ideia(**i) for i in _ler(PAUTAS[idioma], [])]
 
 
-def _checar_e_corrigir(roteiro: Roteiro, dossie: str, idioma: str, avisar) -> tuple[Roteiro, Checagem]:
-    avisar("🧐 Checando fatos e frases genéricas...")
+def _narracoes_anteriores(idioma: str, excluir: str) -> dict[str, str]:
+    """Narrações dos outros vídeos do mesmo canal, para a checagem de repetição."""
+    anteriores = {}
+    for e in listar():
+        versao = e.get("versoes", {}).get(idioma, {})
+        if e["id"] != excluir and "roteiro" in versao:
+            r = Roteiro(**versao["roteiro"])
+            anteriores[r.titulo_provisorio] = _narracao(r)
+    return anteriores
+
+
+def _checar_e_corrigir(vid: str, roteiro: Roteiro, dossie: str, idioma: str, avisar) -> tuple[Roteiro, Checagem, list[str]]:
+    """Checagem do modelo + checagem anti-junk por código; uma rodada de correção automática."""
+    anteriores = _narracoes_anteriores(idioma, vid)
+    avisar("🧐 Checando fatos, frases genéricas e repetição...")
     checagem = estacoes.checar_roteiro(roteiro, dossie, idioma)
-    if checagem.problemas:
-        avisar(f"🛠️ Corrigindo {len(checagem.problemas)} ponto(s) apontados na checagem...")
-        roteiro = estacoes.revisar_roteiro(roteiro, dossie, checagem=checagem, idioma=idioma)
+    alertas = antijunk.analisar(_narracao(roteiro), idioma, anteriores)
+    if checagem.problemas or alertas:
+        avisar(f"🛠️ Corrigindo {len(checagem.problemas)} ponto(s) da checagem e {len(alertas)} alerta(s) anti-junk...")
+        roteiro = estacoes.revisar_roteiro(roteiro, dossie, checagem=checagem, idioma=idioma, alertas=alertas)
         checagem = estacoes.checar_roteiro(roteiro, dossie, idioma)
-    return roteiro, checagem
+        alertas = antijunk.analisar(_narracao(roteiro), idioma, anteriores)
+    return roteiro, checagem, alertas
 
 
 def produzir_roteiro(ideia: Ideia, avisar=print, idioma: str = "en") -> dict:
@@ -121,8 +136,8 @@ def produzir_roteiro(ideia: Ideia, avisar=print, idioma: str = "en") -> dict:
 
     avisar("✍️ Escrevendo o roteiro...")
     roteiro = estacoes.escrever_roteiro(ideia, dossie, idioma)
-    roteiro, checagem = _checar_e_corrigir(roteiro, dossie, idioma, avisar)
-    _registrar_roteiro(estado, idioma, roteiro, checagem)
+    roteiro, checagem, alertas = _checar_e_corrigir(vid, roteiro, dossie, idioma, avisar)
+    _registrar_roteiro(estado, idioma, roteiro, checagem, alertas)
     return estado
 
 
@@ -139,8 +154,8 @@ def adaptar_para_pt(vid: str, avisar=print) -> dict:
     salvar(estado)
     avisar("🇧🇷 Adaptando o roteiro para o canal em português...")
     roteiro = estacoes.adaptar_para_pt(Roteiro(**en["roteiro"]), estado["dossie"])
-    roteiro, checagem = _checar_e_corrigir(roteiro, estado["dossie"], "pt", avisar)
-    _registrar_roteiro(estado, "pt", roteiro, checagem)
+    roteiro, checagem, alertas = _checar_e_corrigir(vid, roteiro, estado["dossie"], "pt", avisar)
+    _registrar_roteiro(estado, "pt", roteiro, checagem, alertas)
     return estado
 
 
@@ -152,7 +167,8 @@ def refazer_roteiro(vid: str, feedback: str, avisar=print, idioma: str = "en") -
     roteiro = estacoes.revisar_roteiro(roteiro, estado["dossie"], feedback=feedback, idioma=idioma)
     avisar("🧐 Checando de novo...")
     checagem = estacoes.checar_roteiro(roteiro, estado["dossie"], idioma)
-    _registrar_roteiro(estado, idioma, roteiro, checagem)
+    alertas = antijunk.analisar(_narracao(roteiro), idioma, _narracoes_anteriores(idioma, vid))
+    _registrar_roteiro(estado, idioma, roteiro, checagem, alertas)
     return estado
 
 
@@ -187,21 +203,23 @@ def aprovar(vid: str, avisar=print, idioma: str = "en") -> Path:
 BANDEIRA = {"en": "🇺🇸 Canal em inglês", "pt": "🇧🇷 Canal em português"}
 
 
-def _registrar_roteiro(estado: dict, idioma: str, roteiro: Roteiro, checagem: Checagem) -> None:
+def _registrar_roteiro(estado: dict, idioma: str, roteiro: Roteiro, checagem: Checagem,
+                       alertas: list[str]) -> None:
     estado["versoes"][idioma] = {
         "status": "aguardando_revisao",
         "roteiro": roteiro.model_dump(),
         "checagem": checagem.model_dump(),
+        "antijunk": alertas,
     }
     salvar(estado)
-    caminho_roteiro(estado["id"], idioma).write_text(roteiro_md(roteiro, checagem, idioma), encoding="utf-8")
+    caminho_roteiro(estado["id"], idioma).write_text(roteiro_md(roteiro, checagem, idioma, alertas), encoding="utf-8")
 
 
 def _narracao(roteiro: Roteiro) -> str:
     return "\n\n".join(s.narracao for s in roteiro.secoes)
 
 
-def roteiro_md(roteiro: Roteiro, checagem: Checagem, idioma: str = "en") -> str:
+def roteiro_md(roteiro: Roteiro, checagem: Checagem, idioma: str = "en", alertas: list[str] | None = None) -> str:
     palavras = len(_narracao(roteiro).split())
     linhas = [
         f"# {roteiro.titulo_provisorio}",
@@ -214,6 +232,12 @@ def roteiro_md(roteiro: Roteiro, checagem: Checagem, idioma: str = "en") -> str:
         linhas.append(f"- **[{p.gravidade}]** \"{p.trecho[:120]}\" → {p.problema}")
     if checagem.frases_genericas:
         linhas.append(f"- Frases genéricas: {', '.join(checagem.frases_genericas)}")
+
+    linhas += ["", "## Anti-junk (checagem por código)"]
+    if alertas:
+        linhas += ["⚠️ Ainda sobrou depois da correção automática — corrija na revisão:", *[f"- {a}" for a in alertas]]
+    else:
+        linhas.append("✅ Limpo: sem frases proibidas, vícios de IA ou repetição de outros vídeos.")
 
     linhas += ["", "## Roteiro"]
     for s in roteiro.secoes:

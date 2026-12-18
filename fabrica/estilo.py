@@ -10,6 +10,28 @@ fica grande o bastante; se o guia crescer, as chamadas ficam mais baratas sozinh
 
 import os
 
+# Fonte única das frases proibidas: os guias abaixo e a checagem anti-junk (antijunk.py) usam esta lista.
+FRASES_PROIBIDAS = {
+    "en": [
+        "in a world where", "but here's the twist", "little did they know", "delve", "shrouded in mystery",
+        "stands as a testament", "tapestry", "nestled", "unravel the mystery", "buckle up",
+        "you won't believe", "what happened next will shock you", "in today's video",
+        "smash that like button", "journey", "captivating", "intricate dance", "the rest is history",
+    ],
+    "pt": [
+        "fala, galera", "no vídeo de hoje", "nesse vídeo de hoje", "você não vai acreditar",
+        "prepare-se", "mergulhar", "mergulhe", "fique até o final", "segredo sombrio",
+        "desvendar o mistério", "envolto em mistério", "uma verdadeira jornada",
+        "não esqueça de deixar seu like", "nos dias de hoje", "é importante ressaltar",
+        "vale ressaltar", "intrigante", "fascinante", "e o resto é história",
+        "o que aconteceu depois vai te chocar",
+    ],
+}
+
+
+def _lista(frases: list[str]) -> str:
+    return ", ".join(f'"{f}"' for f in frases)
+
 CANAL_NOME = os.environ.get("CANAL_NOME", "[CHANNEL NAME]")
 
 GUIA_DO_CANAL = f"""
@@ -56,10 +78,16 @@ with a craftsperson's eye. This is the channel's edge — use it in every video:
 - Never invent quotes, numbers or sources. If something is uncertain, say so on air.
 
 ## Banned phrases (they make the channel sound like generic AI)
-"In a world where", "But here's the twist", "Little did they know", "delve", "shrouded in mystery",
-"stands as a testament", "tapestry", "nestled", "unravel the mystery", "buckle up",
-"you won't believe", "what happened next will shock you", "in today's video", "smash that like button",
-"journey", "captivating", "intricate dance", "the rest is history".
+{_lista(FRASES_PROIBIDAS["en"])}.
+
+## AI writing tics to avoid (the anti-junk check counts these automatically)
+- The "it's not X, it's Y" / "not just X, but Y" construction. Say what it is, once.
+- Piling up rhetorical questions. One open question per act is enough.
+- Opening with "Imagine..." or "Picture this...".
+- Em dashes everywhere. Use full stops.
+- Mood adjectives instead of facts ("haunting", "chilling", "eerie", "macabre"):
+  show the fact that makes it chilling and let the viewer feel it.
+- Lists of three adjectives or three short fragments for drama ("Cold. Dark. Silent.").
 
 ## Visuals (for the editor and the image hunter)
 - Prefer real public-domain museum images in high resolution; slow zooms into details.
@@ -137,12 +165,16 @@ conversado, com frases curtas, sem gíria forçada e sem cara de texto traduzido
 - Nunca inventar citações, números ou fontes. Se algo é incerto, dizer isso no vídeo.
 
 ## Frases proibidas (soam como canal dark genérico ou texto de IA)
-"Fala, galera", "No vídeo de hoje", "Nesse vídeo de hoje", "Você não vai acreditar",
-"Prepare-se", "mergulhar"/"mergulhe", "Fique até o final", "segredo sombrio",
-"desvendar o mistério", "envolto em mistério", "uma verdadeira jornada",
-"Não esqueça de deixar seu like", "nos dias de hoje", "é importante ressaltar",
-"vale ressaltar", "intrigante", "fascinante", "e o resto é história",
-"o que aconteceu depois vai te chocar".
+{_lista(FRASES_PROIBIDAS["pt"])}.
+
+## Vícios de texto de IA a evitar (a checagem anti-junk conta isso automaticamente)
+- A construção "não é X, é Y" / "não é só X, mas Y". Diga o que é, uma vez.
+- Perguntas retóricas empilhadas. Uma pergunta aberta por ato basta.
+- Começar com "Imagine..." ou "Agora imagine...".
+- Travessão em toda frase. Use ponto final.
+- Adjetivo de clima no lugar de fato ("arrepiante", "sombrio", "macabro", "perturbador"):
+  mostre o fato que arrepia e deixe o espectador sentir.
+- Trios dramáticos de palavras ou fragmentos ("Frio. Escuro. Silêncio.").
 
 ## Visual
 - Imagens reais de museus em domínio público, com zoom lento nos detalhes.
